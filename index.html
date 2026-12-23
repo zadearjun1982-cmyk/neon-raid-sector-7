@@ -1,0 +1,334 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#07030f" />
+<link rel="icon" type="image/png" href="assets/ui/icon-512.png" />
+<title>NEON RAID Â· SECTOR 7</title>
+<link rel="stylesheet" href="style.css?v=19" />
+<link rel="stylesheet" href="js/ui/settings.css?v=15" />
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hide">
+  <div class="hud-corner top-left">
+    <div class="brand"><span class="dot"></span> <b data-brand="lead">NEON</b> <span data-brand="accent">RAID</span> <em data-brand="subtitle">SECTOR 7</em></div>
+    <div id="mission-hud">
+      <div class="m-top">
+        <span class="m-code-wrap"><img class="m-ico" id="mission-ico" src="assets/ui/icons/icon-mission-kill.png" alt="" /><span class="m-code" id="mission-code">OP-01</span></span>
+        <span class="m-score" id="mission-score">0 PTS</span>
+      </div>
+      <div class="m-title" id="mission-title">FIRST BLOOD</div>
+      <div class="m-obj-row">
+        <span class="m-obj" id="mission-obj">--</span>
+        <span class="m-timer hide" id="mission-timer">00:00</span>
+      </div>
+      <div class="m-bar"><i id="mission-fill"></i></div>
+      <div class="m-xp" title="Operative level">
+        <span class="m-lvl">LV <b id="lvl-val">1</b></span>
+        <span class="m-xpbar"><i id="xp-fill"></i></span>
+        <span class="m-xpval" id="xp-val">0 / 200</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-corner top-right">
+    <div class="chip" id="fps">-- FPS</div>
+    <!-- radar / minimap (Phase 3) -->
+    <div id="minimap-wrap" aria-hidden="true"><canvas id="minimap" width="352" height="352"></canvas></div>
+    <div id="killfeed"></div>
+  </div>
+
+  <div class="hud-corner bottom-left">
+    <div class="keys">
+      <span><b>W A S D</b> Move</span>
+      <span><b>Shift</b> Sprint</span>
+      <span><b>Space</b> Jump</span>
+      <span><b>C</b> Crouch</span>
+      <span><b>LMB</b> Fire</span>
+      <span><b>RMB</b> Aim</span>
+      <span><b>R</b> Reload</span>
+      <span><b>1-6</b> Weapons</span>
+      <span><b>Q</b> Cycle</span>
+      <span><b>G</b> Grenade</span>
+      <span><b>E</b> Enter/Exit Car</span>
+      <span><b>Esc</b> Pause</span>
+    </div>
+  </div>
+
+  <div class="hud-corner bottom-right">
+    <div class="stat">
+      <label>SPEED</label>
+      <div class="bar"><i id="speed-fill"></i></div>
+      <span id="speed-val">0.0</span>
+    </div>
+    <div class="stat" id="car-stat">
+      <label>INTEGRITY</label>
+      <div class="bar"><i id="car-hp-fill"></i></div>
+      <span id="car-hp-val">100</span>
+    </div>
+    <div class="stat"><label>STATE</label><span id="move-mode">IDLE</span></div>
+    <div class="stat"><label>GRID</label><span id="pos-val">0, 0</span></div>
+  </div>
+
+  <!-- damage vignette (sabse peeche â€” HUD panels iske upar) -->
+  <div id="damage-vignette"></div>
+  <div id="dmg-dirs"></div>
+
+  <!-- combat crosshair -->
+  <div id="crosshair">
+    <span class="tick top"></span>
+    <span class="tick bottom"></span>
+    <span class="tick left"></span>
+    <span class="tick right"></span>
+    <span class="dot"></span>
+  </div>
+
+  <!-- hit marker -->
+  <div id="hitmarker">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- weapon panel -->
+  <div id="weapon-hud">
+    <div class="wname"><img class="wname-ico" id="weapon-icon" src="assets/ui/icons/icon-wpn-rifle.png" alt="" /><span id="weapon-name">NR-15 CARBINE</span></div>
+    <div class="ammo"><img class="ammo-ico" src="assets/ui/icons/icon-ammo.png" alt="" /><b id="ammo">30</b><i>/</i><span id="reserve">210</span></div>
+    <div class="reload" id="reload-tag">RELOADINGâ€¦</div>
+    <div id="slot-bar">
+      <span class="slot" data-w="pistol"><b>1</b>PISTOL</span>
+      <span class="slot" data-w="rifle"><b>2</b>RIFLE</span>
+      <span class="slot" data-w="smg"><b>3</b>SMG</span>
+      <span class="slot" data-w="shotgun"><b>4</b>SHOTGUN</span>
+      <span class="slot" data-w="sniper"><b>5</b>SNIPER</span>
+      <span class="slot" data-w="rocket"><b>6</b>ROCKET</span>
+    </div>
+    <div class="wmeta">
+      <span id="grenade-count">FRAG Ã—3</span>
+      <span>G THROW</span>
+      <span>Q / WHEEL CYCLE</span>
+    </div>
+  </div>
+
+  <!-- health (integrity) + armor -->
+  <div id="health-hud">
+    <div class="hp-col">
+      <div class="hp-row">
+        <div class="hp-label">INTEGRITY</div>
+        <div class="hp-bar"><i id="hp-fill"></i></div>
+        <div class="hp-num"><b id="hp-val">100</b></div>
+      </div>
+      <div class="hp-row armor">
+        <div class="hp-label">ARMOR</div>
+        <div class="hp-bar armor-bar"><i id="armor-fill"></i></div>
+        <div class="hp-num"><b id="armor-val">0</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- world-anchored damage numbers -->
+  <div id="dmg-layer"></div>
+  <div id="hs-popup">HEADSHOT</div>
+  <div id="pickup-toast"></div>
+  <div id="boom-flash"></div>
+
+  <!-- wave / hostiles -->
+  <div id="wave-hud">
+    <div class="wave-tag">HOSTILES</div>
+    <div class="wave-num" id="wave-left-num">0</div>
+    <div class="wave-left" id="wave-left">KILLS  0</div>
+  </div>
+
+  <!-- mission banner -->
+  <div id="mission-banner" class="hide">
+    <img class="mb-icon" id="mb-icon" src="assets/ui/icons/icon-mission-kill.png" alt="" />
+    <div class="mb-kicker" id="mb-title">OP-01</div>
+    <div class="mb-sub" id="mb-sub">FIRST BLOOD</div>
+  </div>
+</div>
+
+<!-- ================= LOADER ================= -->
+<div id="loader">
+  <div class="panel">
+    <img class="menu-logo" src="assets/ui/logo-neon-raid.png" alt="NEON RAID logo" />
+    <h1><b data-brand="lead">NEON</b> <span data-brand="accent">RAID</span></h1>
+    <p class="tag" data-brand="subtitle">SECTOR 7</p>
+    <div class="progress"><i id="load-fill"></i></div>
+    <p class="status" id="load-status">Booting engineâ€¦</p>
+  </div>
+</div>
+
+<!-- ================= START ================= -->
+<div id="start" class="hide">
+  <div class="panel">
+    <img class="menu-logo" src="assets/ui/logo-neon-raid.png" alt="NEON RAID logo" />
+    <h1><b data-brand="lead">NEON</b> <span data-brand="accent">RAID</span></h1>
+    <p class="tag" data-brand="tagline">Open-World Tactical Sandbox Â· Sector 7</p>
+    <p class="desc" data-brand="desc">Neon shehar me utro, galiyon me ghoomo, chhaton aur galiyon se cover lo. 6 weapons, frag grenades, 5 tarah ke enemies â€” poora 3D urban battlefield tumhara hai.</p>
+    <p class="save-info" id="save-info"></p>
+    <button id="play-btn">ENTER THE CITY</button>
+    <p class="hint hint-pc">WASD move Â· LMB fire Â· RMB aim Â· 1-6 weapons Â· Q cycle Â· G grenade Â· R reload Â· E car Â· Shift sprint Â· Space jump Â· C crouch</p>
+    <p class="hint hint-touch">Left joystick move &amp; auto-sprint Â· drag screen to look Â· FIRE / AIM / RELOAD / FRAG / SWAP / CAR / JUMP / CROUCH buttons bottom-right</p>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div id="pause" class="hide">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <p class="desc">Game rok diya gaya hai. Dobara shuru karne ke liye resume karo.</p>
+    <p class="desc hide" id="pause-hint">Browser ne abhi lock nahi kiya â€” <b>1 second ruk kar RESUME dobara dabao</b> (ya Enter dabao).</p>
+    <button id="resume-btn">RESUME</button>
+    <button id="settings-btn" class="alt-btn">SETTINGS</button>
+  </div>
+</div>
+
+<!-- ================= SETTINGS MODAL ================= -->
+<div id="settings-modal" class="hide">
+  <div class="panel settings-panel">
+    <h2>SETTINGS</h2>
+    <p class="desc">Audio mix, look sensitivity aur graphics quality tune karo.</p>
+    <div class="st-row">
+      <label>MASTER VOLUME</label>
+      <input type="range" id="st-master" min="0" max="1" step="0.05" value="0.85" />
+      <span id="st-master-val">85%</span>
+    </div>
+    <div class="st-row">
+      <label>SFX VOLUME</label>
+      <input type="range" id="st-sfx" min="0" max="1" step="0.05" value="0.85" />
+      <span id="st-sfx-val">85%</span>
+    </div>
+    <div class="st-row">
+      <label>MUSIC VOLUME</label>
+      <input type="range" id="st-music" min="0" max="1" step="0.05" value="0.3" />
+      <span id="st-music-val">30%</span>
+    </div>
+    <div class="st-row">
+      <label>VOICE VOLUME</label>
+      <input type="range" id="st-voice" min="0" max="1" step="0.05" value="0.85" />
+      <span id="st-voice-val">85%</span>
+    </div>
+    <div class="st-row">
+      <label>LOOK SENSITIVITY</label>
+      <input type="range" id="st-sens" min="0.001" max="0.006" step="0.0002" value="0.0022" />
+      <span id="st-sens-val">2.2</span>
+    </div>
+    <div class="st-row">
+      <label>GRAPHICS QUALITY</label>
+      <select id="st-quality">
+        <option value="low">LOW (Intel HD 520 / 60 FPS)</option>
+        <option value="med">MEDIUM (Balanced)</option>
+        <option value="high" selected>HIGH (Full Neon / Bloom)</option>
+      </select>
+    </div>
+    <div class="st-actions">
+      <button id="settings-back">BACK</button>
+      <button id="settings-apply">APPLY</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DEAD ================= -->
+<div id="dead" class="hide">
+  <div class="panel dead-panel">
+    <h2 class="kia">K.I.A.</h2>
+    <p class="desc">Operative down. Sector me hostile abhi bhi active hain â€” dobara utro aur safaya karo.</p>
+    <button id="redeploy-btn">REDEPLOY</button>
+  </div>
+</div>
+
+<!-- ================= TOUCH CONTROLS (mobile / tablet) ================= -->
+<div id="touch-ui" class="hide" aria-hidden="true">
+  <div id="touch-look"></div>
+  <div id="touch-stick"><div id="touch-knob"></div></div>
+  <div id="touch-actions">
+    <div class="trow">
+      <button class="tbtn mini" data-touch="pause" aria-label="Pause">II</button>
+      <button class="tbtn mini" data-touch="crouch" aria-label="Crouch">CROUCH</button>
+      <button class="tbtn mini" data-touch="car" aria-label="Vehicle">CAR</button>
+      <button class="tbtn mini" data-touch="jump" aria-label="Jump">JUMP</button>
+    </div>
+    <div class="trow">
+      <button class="tbtn mid" data-touch="swap" aria-label="Switch weapon">SWAP</button>
+      <button class="tbtn mid" data-touch="frag" aria-label="Grenade">FRAG</button>
+      <button class="tbtn mid" data-touch="reload" aria-label="Reload">RELOAD</button>
+      <button class="tbtn mid" data-touch="aim" aria-label="Aim">AIM</button>
+      <button class="tbtn fire" data-touch="fire" aria-label="Fire">FIRE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DEBRIEF (mission complete / fail rank screen) ================= -->
+<div id="debrief" class="hide">
+  <div class="panel db-panel">
+    <img class="db-icon" id="db-icon" src="assets/ui/icons/icon-mission-kill.png" alt="" />
+    <div class="db-kicker" id="db-kicker">MISSION COMPLETE</div>
+    <h2 class="db-title" id="db-title">OP-01 Â· FIRST BLOOD</h2>
+    <div class="db-sub" id="db-sub">SECTOR 7</div>
+    <div class="db-body">
+      <div class="db-rank-wrap">
+        <div class="db-rank-label">RANK</div>
+        <div class="db-rank" id="db-rank" data-rank="A">A</div>
+        <div class="db-levelup hide" id="db-levelup">LEVEL UP!</div>
+      </div>
+      <div class="db-stats">
+        <div class="db-stat"><label>SCORE</label><b id="db-score">0 PTS</b></div>
+        <div class="db-stat"><label>KILLS</label><b id="db-kills">0</b></div>
+        <div class="db-stat"><label>ACCURACY</label><b id="db-acc">0%</b></div>
+        <div class="db-stat"><label>HEADSHOTS</label><b id="db-hs">0</b></div>
+        <div class="db-stat"><label>TIME</label><b id="db-time">00:00</b></div>
+        <div class="db-stat xp"><label>XP EARNED</label><b id="db-xp">+0 XP</b></div>
+      </div>
+    </div>
+    <div class="db-prog">
+      <div class="db-prog-top"><span>LEVEL <b id="db-lvl">1</b></span><span id="db-xp-text">0 / 200 XP</span></div>
+      <div class="db-xpbar"><i id="db-xpfill"></i></div>
+    </div>
+    <button id="debrief-btn">NEXT OP</button>
+    <p class="hint">Enter / Space = continue</p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/jsm/"
+  }
+}
+</script>
+<script>
+/* Cache-proof boot watchdog:
+   - Agar scripts purani cache se load hoke atak jayein to ek baar fresh URL se reload karta hai.
+   - Agar kuch aur galat ho to loader par saaf message dikhata hai. */
+(function () {
+  var tries = 0;
+  var hasFresh = /[?&]fresh=/.test(location.search);
+  function tick() {
+    if (window.__APEX_BOOTED__) return;
+    tries++;
+    var st = document.getElementById('load-status');
+    if (tries === 8 && st && !hasFresh) st.textContent = 'Purani cache mili â€” fresh reload ho raha haiâ€¦';
+    if (tries === 9 && !hasFresh) {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('fresh', String(Date.now()));
+        location.replace(u.toString());
+        return;
+      } catch (e) {}
+    }
+    if (tries >= (hasFresh ? 20 : 40) && st) {
+      st.textContent = 'Game scripts load nahi hue. Ctrl+Shift+R (hard reload) dabao ya PLAY_APEX_RAID.bat dobara chalao.';
+      return;
+    }
+    setTimeout(tick, 500);
+  }
+  setTimeout(tick, 500);
+})();
+</script>
+<script type="module" src="js/main.js?v=18"
+        onerror="var s=document.getElementById('load-status'); if(s) s.textContent='Game scripts load nahi hue â€” Ctrl+Shift+R dabao ya PLAY_APEX_RAID.bat dobara chalao.';"></script>
+</body>
+</html>

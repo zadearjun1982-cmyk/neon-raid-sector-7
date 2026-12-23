@@ -1,0 +1,45 @@
+﻿NEON RAID · SECTOR 7 - MODEL_INTEGRATION_NOTES
+Updated: 2026-12-22
+
+General
+- Format: .glb (glTF 2.0 binary), Y-up.
+- Recommended loader: Three.js GLTFLoader.
+- Keep models at origin; apply scale/rotation in code, not by baking into unrelated scene roots.
+
+Weapons (assets/models/weapons/wpn-*.glb, wpn-grenade.glb)
+- Source style: Kenney Blaster Kit (CC0). Small, low-poly, PBR-friendly.
+- Forward axis: weapons are authored facing along local axes inconsistently per blaster; in this project weapon viewmodels are procedural, but when wiring GLBs:
+  - Start with rotation (0, Math.PI, 0) or (0,0,0) depending on muzzle direction, then align muzzle to -Z (camera forward) for first-person.
+  - Suggested scale: 0.9-1.1 (pistol/smg 0.9, rifle/shotgun 1.0, launcher/sniper 1.0-1.1). Tune per model.
+  - Pivot: use model bounding-box center for placement; set muzzle offset manually (tip of barrel) for projectile/spawn VFX.
+- Grenade: small prop; scale ~1.0, pivot center-of-mass.
+
+Vehicles (assets/models/vehicles/)
+- car-sports-neon.glb / car-sedan.glb / car-suv.glb: Kenney Car Kit, Y-up, forward generally -Z in many Kenney car kits but verify visually; wheelbase centered near origin.
+  - Suggested scale: 1.0 (already sized for ~4m length footprint). Fit to existing procedural buggy footprint (~4.2 units long).
+- bike-neon.glb (REPLACED 2026-12-22): Mint Low Poly Sport Bike (CC0), GLB.
+  - Delivered bounds approx (X x Y x Z): 0.81 x 1.36 x 1.89 m (meters). Y-up. Long axis = Z.
+  - Forward axis: faces along +Z or -Z depending on export; if bike faces backward, rotate Y by Math.PI.
+  - Suggested scale: ~1.0-1.2 in a 1-unit=1-meter scene. For the current game car footprint, start at scale 1.0 and nudge to match player size.
+  - Pivot: model centered by bounds; ground-align by subtracting bbox.min.y after scaling.
+
+Characters (assets/models/characters/)
+- enemy-drone.glb (REPLACED 2026-12-22): Quaternius Animated Robot (CC0), rigged/animated.
+  - Y-up. Forward faces local +Z (typical Quaternius) — verify; rotate Y by Math.PI if needed.
+  - Suggested scale: normalize to desired height (~1.6-2.0m). Use bbox height scaling.
+  - Pivot: feet at min Y after ground-align. Contains animation clips (Quaternius robot pack).
+- enemy-boss.glb (REPLACED 2026-12-22): Quaternius Animated Mech "George" (CC0), rigged/animated.
+  - Y-up. Forward faces local +Z (typical Quaternius) — verify.
+  - Suggested scale: normalize to boss height (~3.0-4.0m) depending on arena; start at bbox-max-dim -> 4.0 units.
+  - Pivot: ground-align to feet (bbox.min.y = 0). Animated clips included.
+- Other enemy/player GLBs: Kenney Mini/Blocky Characters (static poses) — scale to ~1.8m height; forward check visually.
+
+Props
+- prop-intel-terminal.glb: original CC0, Y-up, forward faces +Z (screen faces +Z). Scale 1.0. Pivot at base (y=0).
+- Other Kenney props: Y-up, scale 1.0 unless noted; ground-align bbox.min.y to 0.
+
+General wiring tips
+- After load: compute Box3, size; scale = target / maxDim (or targetHeight / size.y).
+- Ground align: model.position.y -= box3.min.y (after scaling/centering).
+- Shadows: mesh.castShadow = true; mesh.receiveShadow = true.
+- If model appears mirrored/backward, rotateY(Math.PI).

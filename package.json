@@ -1,0 +1,11 @@
+{
+  "name": "neon-raid-sector-7",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NEON RAID: SECTOR 7 - open-world tactical 3D shooter (Three.js, desktop + mobile, offline, portal-ready)",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "serve": "npx --yes serve -l 8080 ."
+  }
+}
